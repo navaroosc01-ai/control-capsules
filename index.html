@@ -1629,6 +1629,7 @@
     <div class="row" id="pkFinishInputRow">
       <label data-i18n="pkFinishFinalLbl">Final bottle count</label>
       <input id="pkFinishVal" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+      <div class="hint" data-i18n="pkFinishBotHint">Optional: correct today's filled bottles before closing, or leave as is.</div>
       <div class="hint" data-i18n="pkFinishHint">Once finalized, no more samples or advance updates can be added. This action cannot be undone from the app.</div>
     </div>
     <!-- Nota que aparece SOLO en órdenes nuevas (sin target de botes): mismo hint pero sin campo -->
@@ -2651,19 +2652,23 @@ const I18N = {
     pkComplete:'✓ Order complete',
     pkFinishDescBarriles:(cod,linea,esc,tot)=>`${cod} · ${linea} · ${esc} / ${tot} barrels scanned.`,
     pkNewSample:'➕ New sample',
-    pkUpdateAdv:'📈 Update bottles',
+    pkUpdateAdv:'🍾 Update bottles',
     pkFirstSample:'➕ First sample',
     pkSampleTitle:'⚖️ New packeting sample',
     pkSampleLbl:'Bottle weight (g)',
-    pkAdvTitle:'📈 Update bottles produced',
-    pkAdvLbl:'Total bottles so far',
+    pkAdvTitle:'🍾 Update filled bottles',
+    pkAdvLbl:'Filled bottles today (total so far)',
+    pkNeedBottles:'Enter the filled bottles of today (whole number).',
+    pkAdvInfoTxt:(cod,linea,hoy,acum)=>`${cod} · ${linea} · Today: ${hoy} · Accum.: ${acum} bottles`,
+    pkBotHoy:'🍾 Bottles today:', pkBotAcum:'Accum. bottles:',
+    pkFinishBotHint:'Optional: correct today\'s filled bottles before closing, or leave as is.',
     pkRangeChip:(mn,mx)=>`${mn}–${mx} g`,
     pkNoActiveOrder:'No active packeting order.',
     pkAvanceHoy:'Today (bottles)',
     pkFinishBtn:'🏁 Finalize order',
     pkFinishTitle:'🏁 Finalize packeting order?',
     pkFinishDesc:(cod,linea,prod,target)=>`${cod} · ${linea} · ${prod} / ${target} bottles produced.`,
-    pkFinishFinalLbl:'Final bottle count',
+    pkFinishFinalLbl:'Filled bottles today (final)',
     pkFinishHint:'Once finalized, no more samples or advance updates can be added. This action cannot be undone from the app.',
     pkFinishConfirm:'Confirm finalize',
     pkFinishOk:'✓ Order finalized',
@@ -2908,7 +2913,7 @@ const I18N = {
     repNoData:'Sin datos para las órdenes de la lista.', repTotalDay:'Total producido hoy:', repTotalDaySel:'Total producido:', repPrint:'🖨️ Imprimir',
     repCapsSectionTitle:'💊 Encapsulación', repPkSectionTitle:'📦 Packeting',
     repPkColLine:'Línea', repPkColOrder:'Orden', repPkColProduct:'Producto', repPkColToday:'Hoy', repPkColDay:'Del día', repPkColTotal:'Acum.', repPkColStatus:'Estado',
-    repPkTotalDay:'Total botes hoy:', repPkTotalDaySel:'Total botes:', repPkFinishedTag:'FINALIZADO', repPkActiveTag:'ACTIVO',
+    repPkTotalDay:'Total botellas hoy:', repPkTotalDaySel:'Total botellas:', repPkFinishedTag:'FINALIZADO', repPkActiveTag:'ACTIVO',
     dayClosedTag:'(día cerrado)', prodProgressLabel:'Avance de producción',
     accumLabel:'Producción acum.:', noTargetSet:'(sin objetivo definido)', batchLabel:'Batch:', roomLabel:'Room:',
     sampleCount:'muestra(s)', advance:'Avance:', capsLabel:'Cáps:', barrelsLabel:'Barriles:', partialLabel:'Parcial:',
@@ -3035,27 +3040,31 @@ const I18N = {
     pkSection:'📦 Packeting',
     pkLineChip:(n)=>`Línea ${n}`,
     pkRoomLabel:'Room',
-    pkProgress:'Botes producidos',
-    pkUnit:'botes',
+    pkProgress:'Botellas producidas',
+    pkUnit:'botellas',
     /* Progreso basado en barriles (flujo nuevo, sin target de botes) */
     pkBarrilProgress:'Barriles escaneados',
     pkBarrilUnit:'barriles',
     pkComplete:'✓ Orden completa',
     pkFinishDescBarriles:(cod,linea,esc,tot)=>`${cod} · ${linea} · ${esc} / ${tot} barriles escaneados.`,
     pkNewSample:'➕ Nueva muestra',
-    pkUpdateAdv:'📈 Actualizar botes',
+    pkUpdateAdv:'🍾 Actualizar botellas',
     pkFirstSample:'➕ Primera muestra',
     pkSampleTitle:'⚖️ Nueva muestra de packeting',
     pkSampleLbl:'Peso del bote (g)',
-    pkAdvTitle:'📈 Actualizar botes producidos',
-    pkAdvLbl:'Total de botes hasta ahora',
+    pkAdvTitle:'🍾 Actualizar botellas llenas',
+    pkAdvLbl:'Botellas llenas de hoy (total hasta ahora)',
+    pkNeedBottles:'Ingresa las botellas llenas de hoy (número entero).',
+    pkAdvInfoTxt:(cod,linea,hoy,acum)=>`${cod} · ${linea} · Hoy: ${hoy} · Acum.: ${acum} botellas`,
+    pkBotHoy:'🍾 Botellas hoy:', pkBotAcum:'Botellas acum.:',
+    pkFinishBotHint:'Opcional: corrige las botellas llenas de hoy antes de cerrar, o déjalo igual.',
     pkRangeChip:(mn,mx)=>`${mn}–${mx} g`,
     pkNoActiveOrder:'Sin orden de packeting activa.',
-    pkAvanceHoy:'Hoy (botes)',
+    pkAvanceHoy:'Hoy (botellas)',
     pkFinishBtn:'🏁 Finalizar orden',
     pkFinishTitle:'🏁 ¿Finalizar orden de packeting?',
     pkFinishDesc:(cod,linea,prod,target)=>`${cod} · ${linea} · ${prod} / ${target} botes producidos.`,
-    pkFinishFinalLbl:'Total final de botes',
+    pkFinishFinalLbl:'Botellas llenas de hoy (final)',
     pkFinishHint:'Al finalizar la orden ya no se podrán tomar muestras ni actualizar avance. Esta acción no se puede deshacer desde la app.',
     pkFinishConfirm:'Confirmar finalización',
     pkFinishOk:'✓ Orden finalizada',
@@ -3066,11 +3075,11 @@ const I18N = {
     supPkClose:'🏁 Cerrar orden',
     /* Reabrir orden desde la vista de orden del supervisor */
     supPkReopenTitle:'🔓 Reabrir orden de packeting',
-    supPkReopenDesc:(fecha,botes)=>`Finalizada el ${fecha} con ${botes} botes. Al reabrir se podrán tomar muestras y actualizar avance nuevamente.`,
+    supPkReopenDesc:(fecha,botes)=>`Finalizada el ${fecha} con ${botes} botellas. Al reabrir se podrán tomar muestras y actualizar avance nuevamente.`,
     supPkReopenBtn:'🔓 Reabrir orden',
     supPkReopenConfirm:'Confirmar reapertura',
     supPkReopenOk:'✓ Orden reabierta',
-    supPkFinishedBanner:(fecha,botes)=>`Orden de packeting finalizada el ${fecha} con ${botes} botes.`,
+    supPkFinishedBanner:(fecha,botes)=>`Orden de packeting finalizada el ${fecha} con ${botes} botellas.`,
     /* Panel de líneas activas en la vista packeting */
     pkActivasSection:'📦 Órdenes activas en tu línea',
     pkActivasEmpty:'No hay órdenes activas en esta línea. Escanea un QR para iniciar una.',
@@ -4374,6 +4383,18 @@ function renderTablePacketing(codigos, datos){
         completeBadge = `<span class="pk-complete-badge">${t('pkComplete')}</span>`;
       }
     }
+    /* Batch (si es distinto del código de la orden) */
+    const lote = o.lote ? String(o.lote) : '';
+    const batchTxt = (lote && lote.toUpperCase()!==String(cod).toUpperCase())
+      ? `<div class="oc-code">${t('batchLabel')} ${lote.replace(/</g,'&lt;')}</div>` : '';
+    /* Botellas llenas: solo si ya se capturó alguna */
+    const bi = pkBotellasInfo(p);
+    let botTxt = '';
+    if(bi.tiene){
+      const hh = bi.hoyTs ? ` · ${fmtTime(new Date(bi.hoyTs))}` : '';
+      botTxt = `<div class="oc-avance">${t('pkBotHoy')} <b>${bi.hoy.toLocaleString(loc)}</b> ${t('pkUnit')}${hh}</div>
+      <div class="oc-avance">${t('pkBotAcum')} <b>${bi.acum.toLocaleString(loc)}</b> ${t('pkUnit')}</div>`;
+    }
     html += `<div class="ord-card pk">
       <div class="oc-top">
         <div>
@@ -4381,10 +4402,12 @@ function renderTablePacketing(codigos, datos){
             <span class="pk-room-arrow">→</span><span class="pk-line-chip">${t('pkLineChip')(p.linea||'—')}</span></div>
           <div class="oc-prod">${o.producto?String(o.producto).replace(/</g,'&lt;'):'—'}</div>
           <div class="oc-code">${cod}</div>
+          ${batchTxt}
         </div>
       </div>
       ${prog}
       ${completeBadge}
+      ${botTxt}
     </div>`;
   });
   grid.innerHTML = html;
@@ -4544,9 +4567,9 @@ async function renderReporteDia(fechaKey){
     const d=ordenes[cod];
     if(!d || !d.packeting || !d.packeting.linea) return;
     const p=d.packeting;
-    /* Órdenes del flujo NUEVO (target null) no traquean botes: no aparecen en el reporte
-       de producción diario. Este reporte es específico de botes producidos. */
-    if(!(p.target>0)) return;
+    /* Se reportan las órdenes con target de botes (flujo viejo) y las del flujo de
+       barriles en las que ya se capturaron botellas llenas. Sin botellas, no aparecen. */
+    if(!(p.target>0) && !(pkBotesAcumulados(p)>0)) return;
     const o=d.orden||{};
     const dh = p.dias && p.dias[fechaKey];
     let hoy=0;
@@ -4559,7 +4582,7 @@ async function renderReporteDia(fechaKey){
     totalPkHoy+=hoy;
     const pkEstTxt = p.finished ? t('repPkFinishedTag') : t('repPkActiveTag');
     const pkEstCls = p.finished ? 'cerr' : 'proc';
-    filasPk.push({linea:p.linea, room:o.orden||'—', cod, prod:o.producto||'—', hoy, total, est:pkEstTxt, estCls:pkEstCls});
+    filasPk.push({linea:p.linea, room:o.orden||'—', cod, lote:o.lote||'', prod:o.producto||'—', hoy, total, est:pkEstTxt, estCls:pkEstCls});
   });
 
   const body=$('repBody');
@@ -4613,7 +4636,7 @@ async function renderReporteDia(fechaKey){
         rowsPk+=`<tr>
           <td style="font-weight:700">${t('lineaNombre')(f.linea)}</td>
           <td><span class="rep-room-tag">${t('pkRoomLabel')}</span>${String(f.room).replace(/</g,'&lt;')} <span style="color:var(--muted);font-size:11px">${f.cod}</span></td>
-          <td>${String(f.prod).replace(/</g,'&lt;')}</td>
+          <td>${String(f.prod).replace(/</g,'&lt;')}${(f.lote && String(f.lote).toUpperCase()!==String(f.cod).toUpperCase())?`<div style="color:var(--muted);font-size:11px">${t('batchLabel')} ${String(f.lote).replace(/</g,'&lt;')}</div>`:''}</td>
           <td style="text-align:right;font-weight:700">${f.hoy.toLocaleString(loc)}</td>
           <td style="text-align:right">${f.total.toLocaleString(loc)}</td>
           <td style="text-align:center"><span class="est-pill ${f.estCls}" style="font-size:10px">${f.est}</span></td>
@@ -7409,7 +7432,7 @@ async function abrirModalPackAdvance(codFinal){
   const p = data.packeting;
   const hoyK = dayKey(new Date());
   const dHoy = p.dias[hoyK]||{};
-  $('pkAdvInfo').textContent = `${codActual} · ${t('lineaNombre')(p.linea||'—')} · ${t('pkProgress')}: ${dHoy.avance||0} / ${p.target||'—'} ${t('pkUnit')}`;
+  $('pkAdvInfo').textContent = pkAdvInfoTexto(codActual, p);
   $('pkAdvVal').value = dHoy.avance!=null ? dHoy.avance : '';
   $('pkAdvAlert').classList.remove('show'); $('pkAdvAlert').textContent = '';
   $('modalPackAdvance').classList.add('show');
@@ -7421,11 +7444,20 @@ async function guardarPackAdvance(){
   if(!_pkCtx) return;
   const { codFinal, useState } = _pkCtx;
   const al = $('pkAdvAlert');
-  const av = parseFloat($('pkAdvVal').value);
-  if(!(av>=0)){ al.textContent=t('alEnterCaps'); al.classList.add('show'); return; }
+  const av = pkParseBotellas($('pkAdvVal').value);
+  if(av==null){ al.textContent=t('pkNeedBottles'); al.classList.add('show'); return; }
   /* IMPORTANTE: releer state al momento de guardar (no la referencia capturada en _pkCtx),
      porque sondear() puede haber reemplazado state mientras el modal estaba abierto. */
-  const data = useState ? state : _pkCtx.data;
+  let data = useState ? state : _pkCtx.data;
+  /* Fuera de la orden (tarjeta del operador de packeting): releer la orden de la nube justo
+     antes de guardar, para no pisar barriles escaneados desde otro dispositivo mientras
+     el modal estaba abierto. Si la lectura falla se usa la copia que ya se tenía. */
+  if(!useState){
+    try{
+      const m = await leerVarias([codFinal]);
+      if(m[codFinal]) data = normalizar(m[codFinal]);
+    }catch(e){}
+  }
   if(!data || !data.packeting){ al.textContent=t('pkNoActiveOrder'); al.classList.add('show'); return; }
   const p = data.packeting;
   const hoyK = dayKey(new Date());
@@ -7438,9 +7470,11 @@ async function guardarPackAdvance(){
     try { await pushNow(); ok=true; } catch(e){ ok=false; }
   } else {
     ok = await guardarPacketingCloud(codFinal, data);
+    if(ok && pkActivasCache) pkActivasCache[codFinal] = data;
   }
   if(!ok){ al.textContent=t('packSaveErr'); al.classList.add('show'); return; }
   cerrarModalPackAdvance();
+  if(!useState) packMostrarMsg('✓ '+t('pkBotHoy')+' '+av.toLocaleString(I18N[lang].locale),'ok');
   if(qcAccionRapida){ volverDashboardQC(); return; }
   if(pkActivasOn) refrescarPkActivas();
   if(qcOn) refrescarQC();
@@ -7471,6 +7505,32 @@ function pkBotesAcumulados(pk){
 function pkBotesAcumuladosHasta(pk, fechaKey){
   if(!pk || !pk.dias) return 0;
   return Object.keys(pk.dias).reduce((s,k)=> (k > fechaKey ? s : s + (pk.dias[k] && pk.dias[k].avance ? Number(pk.dias[k].avance) : 0)), 0);
+}
+
+/* Botellas llenas de una orden de packeting: hoy (con hora) y acumulado de todos los días.
+   tiene=false si nunca se capturó ninguna botella (no se muestra nada en las vistas). */
+function pkBotellasInfo(pk, fechaKey){
+  const k = fechaKey || dayKey(new Date());
+  const dh = pk && pk.dias ? pk.dias[k] : null;
+  const hoy = dh && dh.avance!=null ? Number(dh.avance)||0 : 0;
+  const hoyTs = dh && dh.avanceTs ? dh.avanceTs : null;
+  const acum = pkBotesAcumuladosHasta(pk, k);
+  const tiene = pkBotesAcumulados(pk) > 0;
+  return { hoy, hoyTs, acum, tiene };
+}
+
+/* Texto informativo del modal "Actualizar botellas" */
+function pkAdvInfoTexto(cod, p){
+  const loc = I18N[lang].locale;
+  const bi = pkBotellasInfo(p);
+  return t('pkAdvInfoTxt')(cod, t('lineaNombre')(p.linea||'—'), bi.hoy.toLocaleString(loc), bi.acum.toLocaleString(loc));
+}
+
+/* Entero >= 0 a partir de lo tecleado (acepta comas/espacios). null si no es válido. */
+function pkParseBotellas(v){
+  const raw = String(v==null?'':v).replace(/[,\s]/g,'');
+  if(!/^\d+$/.test(raw)) return null;
+  return parseInt(raw,10);
 }
 
 /* Wiring de los botones de los modales de packeting production */
@@ -7586,8 +7646,11 @@ function abrirModalPackFinish(cod){
   /* Siempre modo barriles: sin input de botes, cierre directo con confirmación de barriles. */
   const bp = pkBarrilProgreso(data);
   $('pkFinishInfo').textContent = t('pkFinishDescBarriles')(cod, t('lineaNombre')(p.linea||'—'), bp.escaneados, bp.esperados);
-  $('pkFinishInputRow').style.display = 'none';
-  $('pkFinishHintOnly').style.display = 'block';
+  /* Botellas llenas de hoy (opcional, prellenado con lo capturado) */
+  const biF = pkBotellasInfo(p);
+  $('pkFinishVal').value = (p.dias && p.dias[dayKey(new Date())] && p.dias[dayKey(new Date())].avance!=null) ? String(biF.hoy) : '';
+  $('pkFinishInputRow').style.display = 'block';
+  $('pkFinishHintOnly').style.display = 'none';
   $('pkFinishAlert').classList.remove('show'); $('pkFinishAlert').textContent = '';
   $('modalPackFinish').classList.add('show');
 }
@@ -7598,8 +7661,22 @@ async function guardarPackFinish(){
   const { codFinal, data } = _pkCtx;
   const al = $('pkFinishAlert');
   const p = data.packeting;
-  /* Siempre modo barriles: finalBotes queda en null (no se traquean botes). */
-  const finalBotes = null;
+  /* Botellas llenas de hoy (opcional): vacío = se deja lo capturado. */
+  const hoyKF = dayKey(new Date());
+  const txtBot = String($('pkFinishVal').value||'').trim();
+  if(txtBot!==''){
+    const nb = pkParseBotellas(txtBot);
+    if(nb==null){ al.textContent = t('pkNeedBottles'); al.classList.add('show'); return; }
+    p.dias = p.dias || {};
+    if(!p.dias[hoyKF]) p.dias[hoyKF] = { closed:false, avance:0, avanceTs:null };
+    if(Number(p.dias[hoyKF].avance)!==nb || !p.dias[hoyKF].avanceTs){
+      p.dias[hoyKF].avance = nb;
+      p.dias[hoyKF].avanceTs = new Date().toISOString();
+    }
+  }
+  /* Total de botellas de la orden (null si nunca se capturaron) */
+  const totBot = pkBotesAcumulados(p);
+  const finalBotes = totBot>0 ? totBot : null;
   p.finished = true;
   p.finishedTs = new Date().toISOString();
   p.finishedBotes = finalBotes;
@@ -7794,8 +7871,9 @@ function renderPkActivas(codigos, cache){
           }).join('')
         }</div>`;
     }
-    /* Solo botón de cierre — el modo botes se eliminó, no hay "Actualizar producción". */
+    /* Botellas llenas del día (se captura el total de hoy) + cierre de la orden. */
     const codSafe = String(cod).replace(/'/g,'&#39;');
+    const btnBot = `<button class="btn" onclick="abrirModalPackAdvancePk('${codSafe}')">${t('pkUpdateAdv')}</button>`;
     const btnClose = `<button class="btn primary" onclick="abrirModalPackFinishPk('${codSafe}')">${t('pkFinishBtn')}</button>`;
     html += `<div class="ord-card">
       <div class="oc-top">
@@ -7809,7 +7887,7 @@ function renderPkActivas(codigos, cache){
       ${prog}
       ${completeBadge}
       ${manHtml}
-      <div class="pk-card-actions">${btnClose}</div>
+      <div class="pk-card-actions">${btnBot}${btnClose}</div>
     </div>`;
   });
   grid.innerHTML = html;
@@ -7866,7 +7944,7 @@ function abrirModalPackAdvancePk(cod){
   const p = data.packeting;
   const hoyK = dayKey(new Date());
   const dHoy = p.dias[hoyK]||{};
-  $('pkAdvInfo').textContent = `${cod} · ${t('lineaNombre')(p.linea||'—')} · ${t('pkProgress')}: ${dHoy.avance||0} / ${p.target||'—'} ${t('pkUnit')}`;
+  $('pkAdvInfo').textContent = pkAdvInfoTexto(cod, p);
   $('pkAdvVal').value = dHoy.avance!=null ? String(dHoy.avance) : '';
   $('pkAdvAlert').classList.remove('show'); $('pkAdvAlert').textContent = '';
   $('modalPackAdvance').classList.add('show');
@@ -7881,8 +7959,11 @@ function abrirModalPackFinishPk(cod){
   /* Siempre modo barriles: sin input de botes, cierre directo con confirmación de barriles. */
   const bp = pkBarrilProgreso(data);
   $('pkFinishInfo').textContent = t('pkFinishDescBarriles')(cod, t('lineaNombre')(p.linea||'—'), bp.escaneados, bp.esperados);
-  $('pkFinishInputRow').style.display = 'none';
-  $('pkFinishHintOnly').style.display = 'block';
+  /* Botellas llenas de hoy (opcional, prellenado con lo capturado) */
+  const biF = pkBotellasInfo(p);
+  $('pkFinishVal').value = (p.dias && p.dias[dayKey(new Date())] && p.dias[dayKey(new Date())].avance!=null) ? String(biF.hoy) : '';
+  $('pkFinishInputRow').style.display = 'block';
+  $('pkFinishHintOnly').style.display = 'none';
   $('pkFinishAlert').classList.remove('show'); $('pkFinishAlert').textContent = '';
   $('modalPackFinish').classList.add('show');
 }
