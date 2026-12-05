@@ -1749,6 +1749,9 @@ const RECOLECCION_LS_KEY='qc_recoleccion'; /* recuerda el modo recolección en e
 
 const CONFIGURED = !SUPABASE_URL.includes("PEGA_AQUI") && !SUPABASE_KEY.includes("PEGA_AQUI");
 const REST = SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/ordenes';
+/* Órdenes que solo maneja la beta (tabletas y blending): el index no las muestra
+   en tablero, reportes, QC ni QR de cuarto. Las órdenes de cápsulas (con o sin batch) sí. */
+function visibleEnIndex(row){ const tp=row && row.data && row.data.tipoProd; return !tp || tp==='capsula'; }
 const HEADERS = { 'apikey':SUPABASE_KEY, 'Authorization':'Bearer '+SUPABASE_KEY, 'Content-Type':'application/json' };
 
 function setConn(cls,txt){ const d=$('connDot'); d.className='dot '+cls; $('connTxt').textContent=txt; }
@@ -1845,7 +1848,7 @@ async function codigosEnProceso(){
   const url = REST + '?select=codigo,data';
   const r = await fetch(url,{ headers: HEADERS });
   if(!r.ok) throw new Error('HTTP '+r.status);
-  const arr = await r.json();
+  const arr = (await r.json()).filter(visibleEnIndex);
   const out=[];
   arr.forEach(row=>{
     const cod=(row.codigo||'').toUpperCase();
@@ -4450,7 +4453,7 @@ async function cargarOrdenesReporteDia(fechaKey, esHoy){
   const url = REST + '?select=codigo,data';
   const r = await fetch(url,{ headers: HEADERS });
   if(!r.ok) throw new Error('HTTP '+r.status);
-  const arr = await r.json();
+  const arr = (await r.json()).filter(visibleEnIndex);
   const out = {};
   arr.forEach(row=>{
     const cod=(row.codigo||'').toUpperCase();
@@ -5408,7 +5411,7 @@ async function refrescarRepQC(){
     const url = REST + '?select=codigo,data';
     const r = await fetch(url,{ headers: HEADERS });
     if(!r.ok) return;
-    const arr = await r.json();
+    const arr = (await r.json()).filter(visibleEnIndex);
     const pendientes=[];
     arr.forEach(row=>{
       const d=row.data||{};
@@ -5814,7 +5817,7 @@ async function codigoActivoEnCuarto(cuarto){
   const url = REST + '?select=codigo,data,actualizado&order=actualizado.desc';
   const r = await fetch(url, { headers: HEADERS });
   if(!r.ok) throw new Error('HTTP '+r.status);
-  const arr = await r.json();
+  const arr = (await r.json()).filter(visibleEnIndex);
   const target = normCuarto(cuarto);
   const out = [];
   arr.forEach(row=>{
@@ -6461,7 +6464,7 @@ async function detectarCuartosActivos(){
   const url = REST + '?select=codigo,data,actualizado&order=actualizado.desc';
   const r = await fetch(url, { headers: HEADERS });
   if(!r.ok) throw new Error('HTTP '+r.status);
-  const arr = await r.json();
+  const arr = (await r.json()).filter(visibleEnIndex);
   const map = new Map(); /* key normalizado -> primer match (más reciente) */
   arr.forEach(row=>{
     const cod = (row.codigo||'').toUpperCase();
