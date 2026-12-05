@@ -1040,7 +1040,7 @@
       <div class="adm-cols">
         <div class="card adm-main">
           <h2 data-i18n="admKeysTitle">Room keys</h2>
-          <div class="hint" style="margin:-6px 0 12px" data-i18n="admKeysHint">Asked when opening or finishing an order in the room. Stored encrypted: they can't be viewed, only changed.</div>
+          <div class="hint" style="margin:-6px 0 12px" data-i18n="admKeysHint">Asked when opening or finishing an order in the room. Only visible in this panel.</div>
           <div class="adm-scroll"><table class="adm-table">
             <thead><tr>
               <th data-i18n="admAccess">Access</th>
@@ -2873,7 +2873,7 @@ const I18N = {
     admBatchCode:'Batch (order code)', admBatchKilos:'Powder kilos', admCalcTarget:'Computed target',
     admSaveBatch:'Add to available', admBatchesTitle:'Capsule batches', admKilos:'Kilos', admTarget:'Target',
     admCancelHint:'Cancel order: the order is archived with its history and the batch returns to Available.',
-    admKeysTitle:'Room keys', admKeysHint:'Asked when opening or finishing an order in the room. Stored encrypted: they can\'t be viewed, only changed.',
+    admKeysTitle:'Room keys', admKeysHint:'Asked when opening or finishing an order in the room. Only visible in this panel.', admKeyResave:'Save it again to show it', admKeyColHint:'Run in Supabase to show keys: alter table accesos add column if not exists clave_texto text;',
     admAccess:'Access', admKey:'Key', admLastChange:'Last change', admSetKey:'Set room key', admRoom:'Room', admNewKey:'New key',
     admSettings:'Settings', admThreshold:'Progress to show "Finish order"', admThresholdHint:'Below this progress only the supervisor can finish the order.',
     admSaveSettings:'Save settings', admEdit:'Edit', admDelete:'Delete', admChangeKey:'Change key', admNoKey:'No key',
@@ -3321,7 +3321,7 @@ const I18N = {
     admBatchCode:'Batch (código de la orden)', admBatchKilos:'Kilos de polvo', admCalcTarget:'Objetivo calculado',
     admSaveBatch:'Agregar a disponibles', admBatchesTitle:'Batches de cápsulas', admKilos:'Kilos', admTarget:'Objetivo',
     admCancelHint:'Cancelar orden: la orden se archiva con su historial y el batch regresa a Disponible.',
-    admKeysTitle:'Claves de cuarto', admKeysHint:'Se piden al abrir o terminar una orden en el cuarto. Se guardan encriptadas: no se pueden ver, solo cambiar.',
+    admKeysTitle:'Claves de cuarto', admKeysHint:'Se piden al abrir o terminar una orden en el cuarto. Solo se ven en este panel.', admKeyResave:'Vuelve a guardarla para verla', admKeyColHint:'Para ver las claves, corre en Supabase: alter table accesos add column if not exists clave_texto text;',
     admAccess:'Acceso', admKey:'Clave', admLastChange:'Último cambio', admSetKey:'Asignar clave de cuarto', admRoom:'Cuarto', admNewKey:'Nueva clave',
     admSettings:'Ajustes', admThreshold:'Avance para mostrar "Terminar orden"', admThresholdHint:'Por debajo de este avance solo el supervisor puede terminar la orden.',
     admSaveSettings:'Guardar ajustes', admEdit:'Editar', admDelete:'Eliminar', admChangeKey:'Cambiar clave', admNoKey:'Sin clave',
@@ -6525,7 +6525,7 @@ function escCuarto(s){
    Tablas nuevas en el mismo proyecto de Supabase (ver script SQL):
      productos  : catálogo (mín/máx por cápsula completa, average BMR de llenado)
      batches    : batch + producto + kilos + objetivo; estado disponible|en_uso|terminado
-     accesos    : claves (hash SHA-256) por cuarto; id = 'cuarto:<n>'
+     accesos    : claves por cuarto; id = 'cuarto:<n>' (clave_hash valida, clave_texto se muestra en el panel)
      ajustes    : umbral_terminar (porcentaje para mostrar "Terminar orden")
    La tabla `ordenes` NO cambia: la orden se guarda con el batch como código y los
    mismos campos de siempre, así el index anterior la sigue entendiendo.
@@ -6554,7 +6554,8 @@ function objetivoCaps(kilos, avgMg){
   return Math.round(kilos*1000000/avgMg);
 }
 
-/* Claves de cuarto: se guarda solo el hash (SHA-256) — nunca la clave en texto */
+/* Claves de cuarto: la validación usa el hash (SHA-256). Además se guarda clave_texto
+   para que el supervisor la vea en el panel de administración. */
 function idAccesoCuarto(cuarto){ return 'cuarto:'+normCuarto(cuarto); }
 async function hashClave(cuarto, clave){
   const txt = 'gvip|'+normCuarto(cuarto)+'|'+String(clave||'').trim();
@@ -6915,6 +6916,7 @@ $('modalTerminar').addEventListener('click',e=>{
 /* ---------- Administración del supervisor ---------- */
 let admProds=[], admBatches=[], admClaves=[], admOrdenes={};
 let admEditProdId=null, admEditBatch=null;
+let admColClave=true; /* false si la columna accesos.clave_texto aún no existe */
 
 function setAdmConn(cls,txt){ const d=$('admDot'); if(!d) return; d.className='dot '+cls; $('admTxt').textContent=txt; }
 
@@ -6948,7 +6950,9 @@ async function admCargar(){
     const r = await Promise.all([
       sbGet('productos?select=*&order=nombre.asc'),
       sbGet('batches?select=*,productos(nombre,avg_llenado_mg,tipo)&order=creado.desc'),
-      sbGet('accesos?tipo=eq.cuarto&select=id,nombre,actualizado,produccion'),
+      sbGet('accesos?tipo=eq.cuarto&select=id,nombre,actualizado,produccion,clave_texto')
+        .then(x=>{ admColClave=true; return x; })
+        .catch(()=>{ admColClave=false; return sbGet('accesos?tipo=eq.cuarto&select=id,nombre,actualizado,produccion'); }),
       sbGet('ajustes?clave=eq.umbral_terminar&select=valor')
     ]);
     admProds=r[0]||[]; admBatches=r[1]||[]; admClaves=r[2]||[];
@@ -7024,10 +7028,11 @@ function admRender(){
     return `<tr>
       <td style="font-weight:700">${t('admRoomPrefix')} ${escH(c.nombre)}</td>
       <td>${pillTipo(tipoValido(c.produccion))}</td>
-      <td style="letter-spacing:3px;color:var(--muted)">••••</td>
+      <td>${c.clave_texto ? `<b style="letter-spacing:2px;font-size:15px">${escH(c.clave_texto)}</b>` : `<span style="color:var(--muted);font-size:12px">${admColClave?t('admKeyResave'):'••••'}</span>`}</td>
       <td style="color:var(--muted)">${f}</td>
       <td><button class="mini-btn" onclick="admPrepararClave('${nEsc}')">${t('admEdit')}</button></td></tr>`;
   }).join('') : `<tr><td colspan="5" class="empty">${t('admNoKeys')}</td></tr>`;
+  if(!admColClave) $('admClavesBody').innerHTML += `<tr><td colspan="5" class="hint" style="color:var(--warn)">${escH(t('admKeyColHint'))}</td></tr>`;
 
   $('admUmbral').value = umbralTerminar;
 }
@@ -7226,9 +7231,13 @@ async function admGuardarClave(){
         { produccion, actualizado:new Date().toISOString() });
     } else {
       const h=await hashClave(norm, clave);
-      await sbSend('POST','accesos?on_conflict=id',
-        { id:idAccesoCuarto(norm), tipo:'cuarto', nombre:norm, clave_hash:h, produccion, actualizado:new Date().toISOString() },
-        'resolution=merge-duplicates,return=minimal');
+      const fila={ id:idAccesoCuarto(norm), tipo:'cuarto', nombre:norm, clave_hash:h, produccion, actualizado:new Date().toISOString() };
+      try{
+        await sbSend('POST','accesos?on_conflict=id', Object.assign({ clave_texto:clave }, fila), 'resolution=merge-duplicates,return=minimal');
+      }catch(e){
+        /* columna clave_texto aún no creada: se guarda como antes (solo hash) */
+        await sbSend('POST','accesos?on_conflict=id', fila, 'resolution=merge-duplicates,return=minimal');
+      }
     }
     $('admKCuarto').value=''; $('admKClave').value=''; $('admKTipo').value='capsula';
     await admCargar();
