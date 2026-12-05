@@ -2726,7 +2726,7 @@ const I18N = {
     roomKioskoCancelled:'Session ended',
     roomKioskoCancelledSub:'No changes were saved.',
     roomKioskoScanAgain:'Scan the QR again to update.',
-    roomKioskoDayClosed:'Day closed by supervisor',
+    roomKioskoDayClosed:'Day closed by supervisor', qcFirstPending:'First QC sample pending', qcFirstOut:'Sample out of spec · take another', qcOptSample:'➕ Sample', kioskNeedFirstTitle:'Waiting for the first QC sample', kioskNeedFirstSub:'The order is open. Before recording production, QC must take the first sample and it must be within spec.', alNeedFirstQC:'QC must take the first sample (within spec) before updating production.',
     roomKioskoDayClosedSub:'Production can no longer be updated for today. If the supervisor reopens the day, tap the button below.',
     /* Manuales del cuarto (kiosko) */
     manualsTitle:'Room manuals', manualsVersion:v=>`Version ${v}`, manualsOpening:'Opening manual…',
@@ -3176,7 +3176,7 @@ const I18N = {
     roomKioskoCancelled:'Sesión finalizada',
     roomKioskoCancelledSub:'No se guardaron cambios.',
     roomKioskoScanAgain:'Escanee el QR de nuevo para actualizar.',
-    roomKioskoDayClosed:'Día cerrado por el supervisor',
+    roomKioskoDayClosed:'Día cerrado por el supervisor', qcFirstPending:'Primera muestra pendiente', qcFirstOut:'Muestra fuera de especificación · tomar otra', qcOptSample:'➕ Muestra', kioskNeedFirstTitle:'Esperando la primera muestra de QC', kioskNeedFirstSub:'La orden ya está abierta. Antes de registrar producción, QC debe tomar la primera muestra y debe salir dentro de especificación.', alNeedFirstQC:'QC debe tomar la primera muestra (dentro de especificación) antes de actualizar producción.',
     roomKioskoDayClosedSub:'Ya no es posible actualizar la producción de hoy. Si el supervisor reabre el día, presione el botón de abajo.',
     /* Manuales del cuarto (kiosko) */
     manualsTitle:'Manuales del cuarto', manualsVersion:v=>`Versión ${v}`, manualsOpening:'Abriendo manual…',
@@ -3682,6 +3682,7 @@ function getDia(key){
 }
 function openParcialModal(key){
   if(supervisor){ return; }
+  if(requierePrimeraMuestra(state)){ alert(t('alNeedFirstQC')); return; }
   const info=state.dias[key];
   if(info && info.closed){ alert(t('alDayClosedAdv')); return; }
   modalParcial.dataset.key=key;
@@ -4257,6 +4258,24 @@ function estatusOrden(st, forzarEN){
   const todosCerrados=claves.every(k=>dd[k] && dd[k].closed);
   return todosCerrados ? tf('closedOrder') : tf('inProcess');
 }
+
+/* Primera muestra de QC: se pide UNA sola vez por orden (solo cápsulas), para confirmar
+   que el encapsulado está dentro de especificación. Después, la producción diaria se
+   actualiza sin muestra obligatoria (QC puede tomar más cuando lo necesite).
+   - Cuenta una muestra dentro del rango mín/máx de la orden (sin rango: cualquier muestra).
+   - Órdenes que ya registraron producción antes de este cambio no se bloquean. */
+function primeraMuestraOK(d){
+  if(!d) return true;
+  if(tipoProdDe(d)!=='capsula') return true;
+  const regs=(d.registros||[]).filter(r=>r && r.prom>0);
+  const min=parseFloat(d.orden&&d.orden.min), max=parseFloat(d.orden&&d.orden.max);
+  if(regs.length && !(min>0&&max>0)) return true;
+  if(regs.some(r=>r.prom>=min && r.prom<=max)) return true;
+  const yaProdujo=Object.keys(d.dias||{}).some(k=>{ const x=d.dias[k];
+    return x && ((x.avance!=null && Number(x.avance)>0) || (x.closed && Number(x.prod)>0)); });
+  return yaProdujo;
+}
+function requierePrimeraMuestra(d){ return !primeraMuestraOK(d); }
 
 /* Cierre automático a medianoche (solo órdenes por batch abiertas).
    Cada día ANTERIOR a hoy que siga abierto se cierra con su último avance como
@@ -6005,6 +6024,11 @@ function renderQC(codigos){
     else if(diaAbierto && hayMuestrasHoy) hoyTxt=`<span style="color:var(--muted)">${t('qcSamplesTakenNoAdvance')}</span>`;
     else if(diaCerrado) hoyTxt=`<b>${Number(dHoy.prod||0).toLocaleString(loc)}</b> ${t('capsUnit')} <span style="color:var(--accent)">${t('dayClosedTag')}</span>`;
     else hoyTxt=`<span style="color:var(--muted)">${t('qcNoDayYet')}</span>`;
+    const reqPrimera = requierePrimeraMuestra(d);
+    if(reqPrimera && !diaCerrado){
+      const hayFuera=(d.registros||[]).some(r=>r && r.prom>0);
+      hoyTxt=`<span style="color:var(--warn);font-weight:700">${hayFuera?t('qcFirstOut'):t('qcFirstPending')}</span>`;
+    }
 
     /* Boton segun estado del dia:
        - Sin dia: tomar la primera muestra (esto abre el dia automaticamente al guardarla)
@@ -6014,10 +6038,15 @@ function renderQC(codigos){
     let btnAccion;
     if(diaCerrado){
       btnAccion = `<button class="btn" disabled title="${t('qcDayClosedTitle')}">🔒 ${t('qcUpdateProd')}</button>`;
-    } else if(sinDia){
+    } else if(reqPrimera){
+      /* primera muestra: solo una vez por orden */
       btnAccion = `<button class="btn primary" onclick="location.href='${abrirUrl}&qc-first=1'">➕ ${t('qcFirstSample')}</button>`;
     } else {
-      btnAccion = `<button class="btn primary" onclick="location.href='${abrirUrl}&qc-avance=1'">📈 ${t('qcUpdateProd')}</button>`;
+      /* producción diaria; la muestra es opcional */
+      btnAccion = `<span style="display:inline-flex;gap:6px;flex-wrap:wrap">`+
+        `<button class="btn primary" onclick="location.href='${abrirUrl}&qc-avance=1'">📈 ${t('qcUpdateProd')}</button>`+
+        (tipoProdDe(d)==='capsula' ? `<button class="btn" onclick="location.href='${abrirUrl}&qc-first=1'">${t('qcOptSample')}</button>` : '')+
+        `</span>`;
     }
 
     /* ALERTA: barriles reportados por packeting esperando disposición de QC.
@@ -6204,8 +6233,10 @@ function ejecutarAccionQC(){
      - Si el dia ya esta abierto (o hay muestras hoy) => actualizar produccion
      - Si no hay muestras ni dia => primera muestra (para abrir dia)
      Los flags de URL solo mandan cuando el estado no lo decide (raro) */
-  const abrirAvance = diaAbierto || (flagAvance && !flagFirst);
-  const abrirMuestra = !abrirAvance;
+  /* Primera muestra pendiente => siempre muestra. Si no, manda el botón usado
+     (muestra opcional o actualizar producción); sin pista => actualizar producción. */
+  const abrirMuestra = requierePrimeraMuestra(state) || (flagFirst && !flagAvance);
+  const abrirAvance = !abrirMuestra;
 
   setTimeout(()=>{
     if(abrirMuestra){
@@ -6390,6 +6421,8 @@ async function cargarOrdenDeCuarto(cod, multi){
   if(roomLinkKiosko){
     if(hoyCerrado()){
       mostrarKioskoDiaCerrado(cod, multiWarn);
+    } else if(requierePrimeraMuestra(state)){
+      mostrarKioskoEsperaMuestra(cod, multiWarn);
     } else {
       mostrarKioskoOrdenActiva(cod, multiWarn);
       setTimeout(()=>{
@@ -6476,6 +6509,22 @@ function mostrarKioskoDiaCerrado(cod, multiWarn){
     /* Recargar orden por si el supervisor reabrio el dia */
     location.reload();
   };
+}
+
+/* Orden abierta pero sin primera muestra de QC: no se puede registrar producción todavía */
+function mostrarKioskoEsperaMuestra(cod, multiWarn){
+  if(roomLinkTimer){ clearInterval(roomLinkTimer); roomLinkTimer=null; }
+  const badge = escCuarto(roomLinkTarget);
+  const codTxt = String(cod||roomLinkOrdenCod||'').replace(/</g,'&lt;');
+  $('roomLinkContent').innerHTML =
+    `<div class="rl-badge">${t('roomLinkBadge')} ${badge}</div>
+     <div class="rl-title" style="color:var(--warn)">${t('kioskNeedFirstTitle')}</div>
+     <div class="rl-sub">${t('kioskNeedFirstSub')}</div>
+     <div class="rl-sub" style="opacity:.7">${t('roomKioskoOrderCode')(codTxt)}</div>
+     <button class="btn rl-refresh" id="rlRetryBtn">${t('roomLinkRefresh')}</button>
+     ${multiWarn||''}`;
+  const btn = $('rlRetryBtn');
+  if(btn) btn.onclick = ()=>{ location.reload(); };
 }
 
 function mostrarSinOrdenActivaEnCuarto(subTxt){
